@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Математический баттл — 3 класс</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    color: #2d3436;
+    overflow-x: hidden;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; animation: fadeIn 0.4s ease; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== SETUP SCREEN ===== */
+  #setup-screen {
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .setup-box {
+    background: white;
+    border-radius: 24px;
+    padding: 40px;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .setup-box h1 {
+    font-size: 2.2em;
+    text-align: center;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .setup-box .subtitle {
+    text-align: center;
+    color: #636e72;
+    margin-bottom: 30px;
+    font-size: 1.1em;
+  }
+  .form-group { margin-bottom: 20px; }
+  .form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 1.05em;
+  }
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid #dfe6e9;
+    border-radius: 12px;
+    font-size: 1.05em;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+  .team-inputs { display: flex; flex-direction: column; gap: 10px; }
+  .team-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .team-color-dot {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 2px solid rgba(0,0,0,0.1);
+  }
+  .team-input-row input { flex: 1; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 32px;
+    border: none;
+    border-radius: 14px;
+    font-size: 1.15em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    width: 100%;
+    margin-top: 10px;
+  }
+  .btn-answer {
+    background: linear-gradient(135deg, #00b894, #00cec9);
+    color: white;
+    padding: 12px 40px;
+    font-size: 1.3em;
+  }
+  .btn-skip {
+    background: #dfe6e9;
+    color: #636e72;
+    padding: 10px 24px;
+    font-size: 1em;
+  }
+  .difficulty-selector {
+    display: flex;
+    gap: 8px;
+  }
+  .difficulty-selector label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    border: 2px solid #dfe6e9;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .difficulty-selector input { display: none; }
+  .difficulty-selector input:checked + span {
+    color: white;
+  }
+  .difficulty-selector label:has(input:checked) {
+    border-color: #667eea;
+    background: #667eea;
+    color: white;
+  }
+
+  /* ===== GAME SCREEN ===== */
+  #game-screen {
+    min-height: 100vh;
+    padding: 16px;
+    width: 100%;
+  }
+
+  /* Top Bar */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 16px;
+  }
+  .game-title {
+    font-size: 1.4em;
+    font-weight: 800;
+    color: white;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .round-info {
+    font-size: 1.1em;
+    color: rgba(255,255,255,0.9);
+    font-weight: 600;
+  }
+
+  /* Board */
+  .board-wrapper {
+    width: 100%;
+    max-width: 1200px;
+    background: white;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    margin-bottom: 16px;
+  }
+  .board {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+  .cell {
+    width: 58px; height: 58px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1em;
+    background: #f0f0f3;
+    color: #636e72;
+    position: relative;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+  }
+  .cell.start {
+    background: linear-gradient(135deg, #55efc4, #00b894);
+    color: white;
+    font-size: 0.75em;
+  }
+  .cell.finish {
+    background: linear-gradient(135deg, #fdcb6e, #e17055);
+    color: white;
+    font-size: 0.75em;
+  }
+  .cell.special {
+    background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+    color: white;
+  }
+  .cell .tokens {
+    display: flex;
+    gap: 2px;
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .token {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Scoreboard */
+  .scoreboard {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .team-card {
+    flex: 1;
+    min-width: 160px;
+    max-width: 280px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px 18px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    transition: all 0.3s;
+    border: 3px solid transparent;
+    text-align: center;
+  }
+  .team-card.active {
+    transform: scale(1.05);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+  }
+  .team-card .team-name {
+    font-weight: 700;
+    font-size: 1.15em;
+    margin-bottom: 4px;
+  }
+  .team-card .team-pos {
+    font-size: 0.95em;
+    color: #636e72;
+  }
+  .team-card .team-streak {
+    font-size: 0.85em;
+    color: #00b894;
+    margin-top: 2px;
+    min-height: 1.2em;
+  }
+
+  /* Question Area */
+  .question-area {
+    width: 100%;
+    max-width: 700px;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .current-team-banner {
+    font-size: 1.2em;
+    font-weight: 700;
+    margin-bottom: 14px;
+    padding: 8px 20px;
+    border-radius: 12px;
+    display: inline-block;
+    color: white;
+  }
+  .timer-bar-container {
+    width: 100%;
+    height: 8px;
+    background: #f0f0f3;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .timer-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.1s linear, background-color 0.3s;
+    background: #00b894;
+  }
+  .timer-bar.warning { background: #fdcb6e; }
+  .timer-bar.danger { background: #e17055; }
+  .timer-text {
+    font-size: 1.4em;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .question-text {
+    font-size: 2.8em;
+    font-weight: 800;
+    margin: 20px 0;
+    color: #2d3436;
+    letter-spacing: 2px;
+  }
+  .question-category {
+    font-size: 0.95em;
+    color: #b2bec3;
+    margin-bottom: 10px;
+  }
+  .answer-section {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .answer-input {
+    width: 180px;
+    padding: 14px 20px;
+    border: 3px solid #dfe6e9;
+    border-radius: 14px;
+    font-size: 1.8em;
+    font-weight: 700;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .answer-input:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+
+  /* Feedback */
+  .feedback {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-size: 5em;
+    z-index: 1000;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+  }
+  .feedback.show { transform: translate(-50%, -50%) scale(1); }
+
+  .result-text {
+    font-size: 1.3em;
+    font-weight: 700;
+    margin-top: 16px;
+    min-height: 1.5em;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .result-text.visible { opacity: 1; }
+  .result-text.correct { color: #00b894; }
+  .result-text.wrong { color: #e17055; }
+  .result-text.timeout { color: #fdcb6e; }
+
+  /* ===== WIN SCREEN ===== */
+  #win-screen {
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    text-align: center;
+  }
+  .win-box {
+    background: white;
+    border-radius: 24px;
+    padding: 50px 40px;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: winPulse 1.5s ease infinite;
+  }
+  @keyframes winPulse {
+    0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+    50% { box-shadow: 0 20px 80px rgba(102,126,234,0.5); }
+  }
+  .trophy { font-size: 5em; margin-bottom: 10px; }
+  .win-title {
+    font-size: 2.5em;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+  .win-subtitle {
+    font-size: 1.2em;
+    color: #636e72;
+    margin-bottom: 30px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 30px;
+  }
+  .stat-card {
+    background: #f8f9fa;
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .stat-value { font-size: 2em; font-weight: 800; }
+  .stat-label { font-size: 0.85em; color: #636e72; }
+
+  .btn-restart {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 16px 50px;
+    font-size: 1.2em;
+  }
+
+  /* ===== CONFETTI ===== */
+  .confetti-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 999;
+    overflow: hidden;
+  }
+  .confetti-piece {
+    position: absolute;
+    width: 12px; height: 12px;
+    top: -20px;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 600px) {
+    .setup-box { padding: 24px; }
+    .setup-box h1 { font-size: 1.6em; }
+    .question-text { font-size: 2em; }
+    .cell { width: 44px; height: 44px; font-size: 0.8em; }
+    .token { width: 10px; height: 10px; }
+    .team-card { min-width: 120px; padding: 10px; }
+    .question-area { padding: 20px; }
+  }
+
+  /* ===== BONUS CELL ANIMATION ===== */
+  @keyframes bonusPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(108, 92, 231, 0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(108, 92, 231, 0); }
+  }
+  .cell.special { animation: bonusPulse 2s infinite; }
+
+  /* Hide number input arrows */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .btn-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .btn-new-game {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    padding: 8px 20px;
+    font-size: 0.9em;
+    border: 2px solid rgba(255,255,255,0.4);
+  }
+</style>
+</head>
+<body>
+
+<!-- ====== SETUP SCREEN ====== -->
+<div id="setup-screen" class="screen active">
+  <div class="setup-box">
+    <h1>Математический баттл</h1>
+    <p class="subtitle">Решай примеры — двигай фишку — побеждай!</p>
+
+    <div class="form-group">
+      <label>Количество команд</label>
+      <select id="team-count" onchange="updateTeamInputs()">
+        <option value="2" selected>2 команды</option>
+        <option value="3">3 команды</option>
+        <option value="4">4 команды</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Названия команд</label>
+      <div class="team-inputs" id="team-inputs"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Длина дорожки (клеток до финиша)</label>
+      <select id="track-length">
+        <option value="10">10 — быстрая игра</option>
+        <option value="15" selected>15 — обычная игра</option>
+        <option value="20">20 — длинная игра</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Время на ответ</label>
+      <select id="time-limit">
+        <option value="20">20 секунд</option>
+        <option value="30" selected>30 секунд</option>
+        <option value="45">45 секунд</option>
+        <option value="60">60 секунд</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Сложность</label>
+      <div class="difficulty-selector">
+        <label><input type="radio" name="difficulty" value="easy"><span>Легко</span></label>
+        <label><input type="radio" name="difficulty" value="medium" checked><span>Средне</span></label>
+        <label><input type="radio" name="difficulty" value="hard"><span>Сложно</span></label>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="startGame()">Начать игру</button>
+  </div>
+</div>
+
+<!-- ====== GAME SCREEN ====== -->
+<div id="game-screen" class="screen">
+  <div class="top-bar">
+    <div class="game-title">Математический баттл</div>
+    <div class="round-info" id="round-info"></div>
+  </div>
+
+  <div class="board-wrapper">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="scoreboard" id="scoreboard"></div>
+
+  <div class="question-area" id="question-area">
+    <div class="current-team-banner" id="current-team-banner"></div>
+    <div class="timer-bar-container">
+      <div class="timer-bar" id="timer-bar"></div>
+    </div>
+    <div class="timer-text" id="timer-text"></div>
+    <div class="question-category" id="question-category"></div>
+    <div class="question-text" id="question-text"></div>
+    <div class="answer-section">
+      <input type="number" class="answer-input" id="answer-input" placeholder="?" autocomplete="off"
+             onkeydown="if(event.key==='Enter')checkAnswer()">
+      <button class="btn btn-answer" onclick="checkAnswer()">OK</button>
+    </div>
+    <div class="result-text" id="result-text"></div>
+    <div class="btn-controls">
+      <button class="btn btn-skip" onclick="skipTurn()">Пропустить</button>
+      <button class="btn btn-new-game" onclick="location.reload()">Новая игра</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== WIN SCREEN ====== -->
+<div id="win-screen" class="screen">
+  <div class="win-box">
+    <div class="trophy">🏆</div>
+    <div class="win-title" id="win-title"></div>
+    <div class="win-subtitle" id="win-subtitle"></div>
+    <div class="stats-grid" id="stats-grid"></div>
+    <button class="btn btn-restart" onclick="location.reload()">Играть ещё раз</button>
+  </div>
+</div>
+
+<!-- Feedback emoji -->
+<div class="feedback" id="feedback"></div>
+<!-- Confetti container -->
+<div class="confetti-container" id="confetti-container"></div>
+
+<script>
+// ===== CONSTANTS =====
+const TEAM_COLORS = ['#e17055', '#0984e3', '#00b894', '#6c5ce7'];
+const TEAM_EMOJIS = ['🔴', '🔵', '🟢', '🟣'];
+const DEFAULT_NAMES = ['Молния', 'Ракета', 'Звёзды', 'Кометы'];
+
+// ===== GAME STATE =====
+let state = {
+  teams: [],
+  currentTeam: 0,
+  trackLength: 15,
+  timeLimit: 30,
+  difficulty: 'medium',
+  round: 1,
+  currentQuestion: null,
+  timerInterval: null,
+  timeLeft: 0,
+  isAnswering: false,
+  totalQuestions: 0,
+  specialCells: [],
+};
+
+// ===== AUDIO (Web Audio API) =====
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+}
+function playTone(freq, duration, type = 'sine', vol = 0.15) {
+  try {
+    ensureAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+function soundCorrect() { playTone(523, 0.15); setTimeout(() => playTone(659, 0.15), 100); setTimeout(() => playTone(784, 0.2), 200); }
+function soundWrong() { playTone(200, 0.3, 'sawtooth', 0.1); }
+function soundTick() { playTone(800, 0.05, 'sine', 0.05); }
+function soundWin() {
+  [523,659,784,1047].forEach((f, i) => setTimeout(() => playTone(f, 0.3, 'sine', 0.12), i*150));
+}
+
+// ===== INIT SETUP =====
+function updateTeamInputs() {
+  const count = +document.getElementById('team-count').value;
+  const container = document.getElementById('team-inputs');
+  container.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const row = document.createElement('div');
+    row.className = 'team-input-row';
+    row.innerHTML = `
+      <div class="team-color-dot" style="background:${TEAM_COLORS[i]}"></div>
+      <input type="text" id="team-name-${i}" placeholder="${DEFAULT_NAMES[i]}" maxlength="20">
+    `;
+    container.appendChild(row);
+  }
+}
+updateTeamInputs();
+
+// ===== START GAME =====
+function startGame() {
+  const count = +document.getElementById('team-count').value;
+  state.trackLength = +document.getElementById('track-length').value;
+  state.timeLimit = +document.getElementById('time-limit').value;
+  state.difficulty = document.querySelector('input[name="difficulty"]:checked').value;
+
+  state.teams = [];
+  for (let i = 0; i < count; i++) {
+    const nameInput = document.getElementById(`team-name-${i}`);
+    state.teams.push({
+      name: nameInput.value.trim() || DEFAULT_NAMES[i],
+      color: TEAM_COLORS[i],
+      emoji: TEAM_EMOJIS[i],
+      position: 0,
+      correct: 0,
+      wrong: 0,
+      streak: 0,
+    });
+  }
+
+  // Generate special cells (bonus +1 step)
+  state.specialCells = [];
+  const specialCount = Math.floor(state.trackLength / 5);
+  while (state.specialCells.length < specialCount) {
+    const pos = Math.floor(Math.random() * (state.trackLength - 2)) + 2;
+    if (!state.specialCells.includes(pos)) state.specialCells.push(pos);
+  }
+
+  state.currentTeam = 0;
+  state.round = 1;
+  state.totalQuestions = 0;
+
+  showScreen('game-screen');
+  buildBoard();
+  renderScoreboard();
+  nextTurn();
+}
+
+// ===== SCREENS =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ===== BOARD =====
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  for (let i = 0; i <= state.trackLength; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.id = `cell-${i}`;
+
+    if (i === 0) {
+      cell.classList.add('start');
+      cell.textContent = 'СТАРТ';
+    } else if (i === state.trackLength) {
+      cell.classList.add('finish');
+      cell.textContent = 'ФИНИШ';
+    } else if (state.specialCells.includes(i)) {
+      cell.classList.add('special');
+      cell.textContent = '⭐';
+    } else {
+      cell.textContent = i;
+    }
+
+    const tokensDiv = document.createElement('div');
+    tokensDiv.className = 'tokens';
+    cell.appendChild(tokensDiv);
+    board.appendChild(cell);
+  }
+  renderTokens();
+}
+
+function renderTokens() {
+  // Clear all tokens
+  document.querySelectorAll('.cell .tokens').forEach(t => t.innerHTML = '');
+  // Place tokens
+  state.teams.forEach((team, idx) => {
+    const cell = document.getElementById(`cell-${team.position}`);
+    if (cell) {
+      const tokensDiv = cell.querySelector('.tokens');
+      const token = document.createElement('div');
+      token.className = 'token';
+      token.style.background = team.color;
+      tokensDiv.appendChild(token);
+    }
+  });
+}
+
+// ===== SCOREBOARD =====
+function renderScoreboard() {
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = '';
+  state.teams.forEach((team, idx) => {
+    const card = document.createElement('div');
+    card.className = 'team-card';
+    card.id = `team-card-${idx}`;
+    card.style.borderColor = idx === state.currentTeam ? team.color : 'transparent';
+    if (idx === state.currentTeam) card.classList.add('active');
+    card.innerHTML = `
+      <div class="team-name" style="color:${team.color}">${team.emoji} ${team.name}</div>
+      <div class="team-pos">Клетка: ${team.position} / ${state.trackLength}</div>
+      <div class="team-streak">${team.streak >= 2 ? '🔥 Серия: ' + team.streak : ''}</div>
+    `;
+    sb.appendChild(card);
+  });
+}
+
+// ===== QUESTION GENERATION =====
+function generateQuestion() {
+  const d = state.difficulty;
+  const types = [];
+
+  // Addition / Subtraction
+  types.push('add', 'sub');
+  // Multiplication
+  types.push('mul');
+  // Division
+  types.push('div');
+  // Mixed / comparison
+  if (d !== 'easy') types.push('mixed', 'compare');
+  if (d === 'hard') types.push('equation', 'order');
+
+  const type = types[Math.floor(Math.random() * types.length)];
+
+  let question, answer, category;
+
+  switch (type) {
+    case 'add': {
+      const max = d === 'easy' ? 100 : d === 'medium' ? 500 : 1000;
+      const a = rand(10, max);
+      const b = rand(10, max - a);
+      question = `${a} + ${b}`;
+      answer = a + b;
+      category = 'Сложение';
+      break;
+    }
+    case 'sub': {
+      const max = d === 'easy' ? 100 : d === 'medium' ? 500 : 1000;
+      const a = rand(20, max);
+      const b = rand(10, a);
+      question = `${a} − ${b}`;
+      answer = a - b;
+      category = 'Вычитание';
+      break;
+    }
+    case 'mul': {
+      const maxM = d === 'easy' ? 5 : d === 'medium' ? 9 : 12;
+      const a = rand(2, maxM);
+      const b = rand(2, 9);
+      question = `${a} × ${b}`;
+      answer = a * b;
+      category = 'Умножение';
+      break;
+    }
+    case 'div': {
+      const maxD = d === 'easy' ? 5 : d === 'medium' ? 9 : 12;
+      const a = rand(2, maxD);
+      const b = rand(2, 9);
+      const product = a * b;
+      question = `${product} ÷ ${a}`;
+      answer = b;
+      category = 'Деление';
+      break;
+    }
+    case 'mixed': {
+      const a = rand(2, 9);
+      const b = rand(2, 9);
+      const c = rand(1, 20);
+      const product = a * b;
+      if (Math.random() > 0.5) {
+        question = `${a} × ${b} + ${c}`;
+        answer = product + c;
+      } else {
+        if (product > c) {
+          question = `${a} × ${b} − ${c}`;
+          answer = product - c;
+        } else {
+          question = `${c} + ${a} × ${b}`;
+          answer = c + product;
+        }
+      }
+      category = 'Несколько действий';
+      break;
+    }
+    case 'compare': {
+      const a = rand(2, 9);
+      const b = rand(2, 9);
+      const c = rand(2, 9);
+      const dd = rand(2, 9);
+      const left = a * b;
+      const right = c * dd;
+      question = `${a}×${b} … ${c}×${dd}`;
+      // Answer: 1 = <, 2 = =, 3 = >
+      if (left < right) { answer = 1; category = 'Сравнение (ответ: 1 если <, 2 если =, 3 если >)'; }
+      else if (left === right) { answer = 2; category = 'Сравнение (ответ: 1 если <, 2 если =, 3 если >)'; }
+      else { answer = 3; category = 'Сравнение (ответ: 1 если <, 2 если =, 3 если >)'; }
+      break;
+    }
+    case 'equation': {
+      const x = rand(2, 20);
+      const a = rand(2, 9);
+      const result = a * x;
+      question = `${a} × ? = ${result}`;
+      answer = x;
+      category = 'Найди неизвестное';
+      break;
+    }
+    case 'order': {
+      const a = rand(2, 6);
+      const b = rand(2, 6);
+      const c = rand(1, 30);
+      if (Math.random() > 0.5) {
+        question = `${a} × ${b} + ${c}`;
+        answer = a * b + c;
+      } else {
+        const prod = a * b;
+        const sub = rand(1, prod);
+        question = `${prod} − ${sub} + ${c}`;
+        answer = prod - sub + c;
+      }
+      category = 'Порядок действий';
+      break;
+    }
+  }
+
+  return { question, answer, category };
+}
+
+function rand(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// ===== TURN LOGIC =====
+function nextTurn() {
+  state.isAnswering = true;
+  state.totalQuestions++;
+
+  const team = state.teams[state.currentTeam];
+  document.getElementById('round-info').textContent = `Ход ${state.totalQuestions}`;
+
+  // Update scoreboard highlight
+  renderScoreboard();
+
+  // Banner
+  const banner = document.getElementById('current-team-banner');
+  banner.textContent = `${team.emoji} ${team.name} — ваш ход!`;
+  banner.style.background = team.color;
+
+  // Generate question
+  state.currentQuestion = generateQuestion();
+  document.getElementById('question-text').textContent = state.currentQuestion.question;
+  document.getElementById('question-category').textContent = state.currentQuestion.category;
+
+  // Clear
+  document.getElementById('answer-input').value = '';
+  document.getElementById('answer-input').focus();
+  const resultEl = document.getElementById('result-text');
+  resultEl.className = 'result-text';
+  resultEl.textContent = '';
+
+  // Timer
+  state.timeLeft = state.timeLimit;
+  updateTimerDisplay();
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(timerTick, 1000);
+}
+
+function timerTick() {
+  state.timeLeft--;
+  updateTimerDisplay();
+  if (state.timeLeft <= 5 && state.timeLeft > 0) soundTick();
+  if (state.timeLeft <= 0) {
+    clearInterval(state.timerInterval);
+    timeUp();
+  }
+}
+
+function updateTimerDisplay() {
+  const pct = (state.timeLeft / state.timeLimit) * 100;
+  const bar = document.getElementById('timer-bar');
+  bar.style.width = pct + '%';
+  bar.className = 'timer-bar' + (pct <= 20 ? ' danger' : pct <= 40 ? ' warning' : '');
+  document.getElementById('timer-text').textContent = state.timeLeft + ' сек';
+}
+
+function timeUp() {
+  state.isAnswering = false;
+  const team = state.teams[state.currentTeam];
+  team.wrong++;
+  team.streak = 0;
+
+  showFeedback('⏰');
+  const resultEl = document.getElementById('result-text');
+  resultEl.textContent = `Время вышло! Ответ: ${state.currentQuestion.answer}`;
+  resultEl.className = 'result-text visible timeout';
+
+  soundWrong();
+
+  setTimeout(() => advanceTurn(), 2000);
+}
+
+function checkAnswer() {
+  if (!state.isAnswering) return;
+  clearInterval(state.timerInterval);
+  state.isAnswering = false;
+
+  const input = document.getElementById('answer-input');
+  const userAnswer = parseInt(input.value, 10);
+  const team = state.teams[state.currentTeam];
+  const resultEl = document.getElementById('result-text');
+
+  if (isNaN(userAnswer)) {
+    // Empty answer = skip
+    state.isAnswering = true;
+    state.timerInterval = setInterval(timerTick, 1000);
+    input.focus();
+    return;
+  }
+
+  if (userAnswer === state.currentQuestion.answer) {
+    // CORRECT
+    team.correct++;
+    team.streak++;
+    const steps = 1 + (team.streak >= 3 ? 1 : 0); // bonus for 3+ streak
+    team.position = Math.min(team.position + steps, state.trackLength);
+
+    showFeedback('✅');
+    soundCorrect();
+
+    let msg = 'Верно! +1 шаг';
+    if (steps > 1) msg = `Верно! +${steps} шага (серия 🔥${team.streak})`;
+
+    // Check if landed on special cell
+    if (state.specialCells.includes(team.position) && team.position < state.trackLength) {
+      team.position = Math.min(team.position + 1, state.trackLength);
+      msg += ' ⭐+1 бонус!';
+    }
+
+    resultEl.textContent = msg;
+    resultEl.className = 'result-text visible correct';
+    renderTokens();
+    renderScoreboard();
+
+    // Check win
+    if (team.position >= state.trackLength) {
+      setTimeout(() => showWin(team), 1500);
+      return;
+    }
+  } else {
+    // WRONG
+    team.wrong++;
+    team.streak = 0;
+    showFeedback('❌');
+    soundWrong();
+    resultEl.textContent = `Неверно! Правильный ответ: ${state.currentQuestion.answer}`;
+    resultEl.className = 'result-text visible wrong';
+    renderScoreboard();
+  }
+
+  setTimeout(() => advanceTurn(), 2000);
+}
+
+function skipTurn() {
+  if (!state.isAnswering) return;
+  clearInterval(state.timerInterval);
+  state.isAnswering = false;
+
+  const team = state.teams[state.currentTeam];
+  team.wrong++;
+  team.streak = 0;
+
+  const resultEl = document.getElementById('result-text');
+  resultEl.textContent = `Пропуск. Ответ: ${state.currentQuestion.answer}`;
+  resultEl.className = 'result-text visible timeout';
+
+  renderScoreboard();
+  setTimeout(() => advanceTurn(), 1800);
+}
+
+function advanceTurn() {
+  state.currentTeam = (state.currentTeam + 1) % state.teams.length;
+  if (state.currentTeam === 0) state.round++;
+  nextTurn();
+}
+
+// ===== FEEDBACK =====
+function showFeedback(emoji) {
+  const el = document.getElementById('feedback');
+  el.textContent = emoji;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 800);
+}
+
+// ===== WIN =====
+function showWin(winner) {
+  clearInterval(state.timerInterval);
+  soundWin();
+  showScreen('win-screen');
+
+  document.getElementById('win-title').textContent = `${winner.emoji} ${winner.name}`;
+  document.getElementById('win-title').style.color = winner.color;
+  document.getElementById('win-subtitle').textContent = 'Победители Математического баттла!';
+
+  // Stats
+  const grid = document.getElementById('stats-grid');
+  grid.innerHTML = '';
+  state.teams.forEach(t => {
+    const total = t.correct + t.wrong;
+    const pct = total > 0 ? Math.round(t.correct / total * 100) : 0;
+    grid.innerHTML += `
+      <div class="stat-card">
+        <div class="stat-value" style="color:${t.color}">${t.emoji}</div>
+        <div class="stat-label" style="font-weight:700">${t.name}</div>
+        <div class="stat-value">${t.correct}</div>
+        <div class="stat-label">правильных</div>
+        <div style="font-size:0.9em;color:#636e72;margin-top:4px">${pct}% точность</div>
+      </div>
+    `;
+  });
+
+  // Confetti
+  launchConfetti(winner.color);
+}
+
+// ===== CONFETTI =====
+function launchConfetti(mainColor) {
+  const container = document.getElementById('confetti-container');
+  container.innerHTML = '';
+  const colors = [mainColor, '#fdcb6e', '#00cec9', '#e17055', '#6c5ce7', '#fd79a8'];
+  for (let i = 0; i < 80; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    piece.style.width = (8 + Math.random() * 10) + 'px';
+    piece.style.height = (8 + Math.random() * 10) + 'px';
+    piece.style.animationDuration = (2 + Math.random() * 3) + 's';
+    piece.style.animationDelay = Math.random() * 2 + 's';
+    container.appendChild(piece);
+  }
+  setTimeout(() => container.innerHTML = '', 6000);
+}
+</script>
+</body>
+</html>
